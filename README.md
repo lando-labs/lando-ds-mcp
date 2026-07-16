@@ -26,8 +26,8 @@ Exposes **15 tools** to any MCP-connected AI client:
 | `compose_components` | Merge multiple components into one snippet with unified imports |
 | `get_design_tokens` | Design tokens (colors, spacing, typography, radius, shadows, motion) in CSS, hex, or both |
 | `get_animation_examples` | Curated animation patterns with CSS keyframes and reduced-motion handling |
-| `get_theme_presets` | Available theme presets (default `brand-neutral`, plus lando/forest/midnight/rose/slate) |
-| `list_icons` | Browse icons: `ds-brand` (70 named), `lucide-curated` (120), or `all` |
+| `get_theme_presets` | Available theme presets (default `brand-neutral`; opt-in `lando`, `forest`, `midnight`, `rose`, `slate`, `sunset`) |
+| `list_icons` | Browse icons: `ds-brand` (70 named), `lucide-curated` (~80), or `all` |
 | `search_icons` | Semantic search across icon catalogs with confidence-ranked results |
 | `list_hooks` | Enumerate DS utility hooks (state, dom, browser, a11y, …), filter by category / RSC safety |
 | `get_hook` | Full detail for a single hook — signature, returns, RSC safety, subpath, description |
@@ -134,8 +134,9 @@ After connecting, ask your agent to call `get_ds_metadata`. It should reply with
 
 - **Not a UI library.** The MCP tells agents about DS components — the actual components live in `@lando-labs/lando-ds` and must be installed in your project separately.
 - **Not a code generator standalone.** Runs as an MCP server; needs an MCP client to invoke it.
-- **Not a project scanner (yet).** Sprint 3 (v3.3.0) adds `scan_project_ds_usage` and family for auditing DS adoption in a consumer project. Until then, tools are read-only against DS meta.
-- **Not Vue/Svelte/Angular compatible.** The DS is React (+ React Native); the MCP's code-generation output is JSX.
+- **Not a project scanner.** Every tool reads from DS meta; nothing scans your project source. A future release may add DS-adoption auditing tools; not yet.
+- **Not Vue/Svelte/Angular compatible.** The DS is React; the MCP's code-generation output is JSX.
+- **Not React Native compatible.** The DS is web-only as of v0.57.0.
 
 ## How it works
 
@@ -153,6 +154,8 @@ Contributions welcome — file an issue or open a PR. Some context up front:
 - **Version discipline**: version strings live in `package.json`, `src/index.ts`, and `CHANGELOG.md`. The version-sync tests fail CI if these drift.
 
 Issues: [github.com/lando-labs/lando-ds-mcp/issues](https://github.com/lando-labs/lando-ds-mcp/issues)
+Security disclosures: see [MAINTAINERS.md](./MAINTAINERS.md#reaching-us).
+Maintainers: [MAINTAINERS.md](./MAINTAINERS.md).
 
 ## License
 
@@ -167,4 +170,4 @@ Copyright 2026 Lando Labs.
 
 ---
 
-*Released to public npm and public GitHub as part of the coordinated Lando Labs OSS launch, 2026-07-10.*
+*First published to public npm and public GitHub as `@lando-labs/lando-ds-mcp@4.0.0` on 2026-07-16, alongside `@lando-labs/lando-ds@0.57.0` and `@lando-labs/lando-ds-meta@0.57.0`.*
