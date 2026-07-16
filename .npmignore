@@ -1,0 +1,35 @@
+# Belt-and-suspenders to the package.json `files` allowlist (#16).
+# `files` already constrains what ships, but list the noisy stuff here so
+# `npm pack --dry-run` is unambiguous.
+
+# Source — only `build/` ships.
+src/
+scripts/
+reference/
+
+# Tests
+**/__tests__/
+
+# Configs & sprint docs
+.claude/
+.github/
+.editorconfig
+.eslintrc*
+.prettierrc*
+tsconfig*.json
+vitest.config.*
+
+# Dev artifacts
+firebase-debug.log
+firebase-debug.*.log
+*.bak
+*.log
+*.tsbuildinfo
+.DS_Store
+
+# Docs that are repo-internal
+ARCHITECTURE.md
+PROJECT-SUMMARY.md
+QUICKSTART.md
+USAGE-EXAMPLES.md
+claude-code-config.json

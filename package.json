@@ -1,0 +1,60 @@
+{
+  "name": "@lando-labs/lando-ds-mcp",
+  "version": "4.0.0",
+  "description": "MCP server for the Lando Labs Design System — thin protocol adapter over @lando-labs/lando-ds-meta. Exposes 127 components, DS utility hooks, OKLCH-aware design tokens, DS-brand + Lucide-curated icons, capability introspection, and JSX-safe code generation to AI agents. 15 tools; auto-current with every DS release via the meta schema-version compat boundary.",
+  "type": "module",
+  "main": "./build/index.js",
+  "bin": {
+    "lando-ds-mcp": "./build/index.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lando-labs/lando-ds-mcp.git"
+  },
+  "homepage": "https://github.com/lando-labs/lando-ds-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/lando-labs/lando-ds-mcp/issues"
+  },
+  "files": [
+    "build/",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "generate:lucide-icons": "npx tsx scripts/generate-lucide-icon-index.ts",
+    "build": "tsc && chmod +x build/index.js",
+    "dev": "tsc --watch",
+    "test": "node build/test.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "design-system",
+    "lando-labs",
+    "ai",
+    "claude"
+  ],
+  "author": "Lando Labs",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@lando-labs/lando-ds-meta": "^0.57.0",
+    "@modelcontextprotocol/sdk": "^1.25.4",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

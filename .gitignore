@@ -1,0 +1,13 @@
+node_modules/
+build/
+*.tsbuildinfo
+
+# Cruft that previously slipped in (#16)
+firebase-debug.log
+firebase-debug.*.log
+*.bak
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
