@@ -2,6 +2,34 @@
 
 All notable changes to the Lando Labs Design System MCP Server will be documented in this file.
 
+## [4.1.0] - 2026-07-16
+
+**Icon-source honesty.** The `'lucide-curated'` source label implied a narrowed subset, but the full ~1,500-icon Lucide catalog was always usable (via `search_icons` spillover and direct import). Renamed to `'lucide'` and exposed the whole catalog through `list_icons` so the tool contract matches what's actually available.
+
+### Changed (breaking within the icons API)
+
+- **`list_icons` `source` enum**: `'lucide-curated'` → `'lucide'`. Consumers hard-coding the old value now get a Zod validation error.
+- **`list_icons({ source: 'lucide' })`** returns the full ~1,500-icon Lucide catalog. ~80 entries have hand-authored metadata (category, tags, common usage, aliases); the rest are rendered compact (name + import statement).
+- **`list_icons` output** now groups Lucide into `Lucide — annotated` (rich cards) and `Lucide — additional` (compact list).
+- **`search_icons` `source` enum**: same rename. Also drops the two-section "Recommended / Additional Lucide Matches" structure — the pool is one unified set now, ranked by score. Metadata-annotated icons still rank higher (richer signal); bare Lucide names appear inline when they match.
+- **`UnifiedIcon`** shape gained `annotated: boolean` so consumers can distinguish rich-metadata entries from bare Lucide names.
+- **`collectIcons` + `lucideIcons`** exported from `src/tools/list-icons.ts` and consumed by `search-icons.ts` (was duplicated).
+
+### Removed
+
+- **`search_icons` spillover step** — no longer needed: the Lucide pool is complete.
+- The **`Total Lucide names` header** and standalone "Full Lucide Library Available" banner in `list_icons` output (redundant now that the catalog IS the source).
+
+### Not changed
+
+- 15 tools total. No new tools; no removed tools.
+- `ds-brand` behavior identical.
+- Meta schema compatibility unchanged (`^1.x`).
+
+### Verified
+
+- typecheck ✓, build ✓, tests 78 → 80 ✓ (added 2 assertions for the new source enum + full-catalog exposure)
+
 ## [4.0.0] - 2026-07-16
 
 **DS ecosystem consolidation.** MCP catches up to the DS's public launch on npm and consolidates. Four coordinated breaking changes:

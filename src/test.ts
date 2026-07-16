@@ -363,18 +363,34 @@ async function run() {
 
   await test('list_icons — default (all) returns DS-brand + Lucide-curated', async () => {
     const out = await listIcons({})
-    if (!out.includes('DS Brand Icons') && !out.includes('Lucide Curated')) {
+    if (!out.includes('DS Brand Icons') && !out.includes('Lucide')) {
       throw new Error('missing at least one source section')
     }
   })
   await test('list_icons — source=ds-brand filters to registry', async () => {
     const out = await listIcons({ source: 'ds-brand' })
     if (!out.includes('DS Brand Icons')) throw new Error('missing brand section')
-    if (out.includes('Lucide Curated')) throw new Error('lucide-curated leaked in')
+    if (out.includes('Lucide — annotated') || out.includes('Lucide — additional')) {
+      throw new Error('lucide leaked in')
+    }
   })
-  await test('list_icons — source=lucide-curated filters to curated', async () => {
-    const out = await listIcons({ source: 'lucide-curated' })
+  await test('list_icons — source=lucide filters to Lucide-only', async () => {
+    const out = await listIcons({ source: 'lucide', limit: 200 })
     if (out.includes('DS Brand Icons')) throw new Error('brand leaked in')
+    // Full Lucide catalog is much larger than the annotated subset.
+    if (!/Total: \d{3,}/.test(out)) throw new Error('expected Lucide catalog totals in the hundreds+')
+  })
+  await test('list_icons — full Lucide catalog is reachable via source=lucide', async () => {
+    // The old "curated only" behavior returned ~80; the new behavior exposes the whole catalog.
+    const out = await listIcons({ source: 'lucide', limit: 1 })
+    const m = out.match(/Total: (\d+) icons/)
+    if (!m) throw new Error('missing total line')
+    const total = Number(m[1])
+    if (total < 1000) throw new Error(`Lucide source should return the full catalog (~1500), got ${total}`)
+  })
+  await test('list_icons schema — rejects the retired lucide-curated value', async () => {
+    const r = listIconsSchema.safeParse({ source: 'lucide-curated' })
+    if (r.success) throw new Error('should reject retired value')
   })
   await test('list_icons schema — rejects old "custom" source value', async () => {
     const r = listIconsSchema.safeParse({ source: 'custom' })

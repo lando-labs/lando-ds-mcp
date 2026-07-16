@@ -8,7 +8,7 @@
  * token, icon, and capability metadata from the DS-emitted meta artifacts
  * (see src/utils/meta-loader.ts).
  *
- * Version: 4.0.0
+ * Version: 4.1.0
  * Tools: 15 (list_components, get_component, get_component_props,
  *            get_component_reference, compose_components, get_design_tokens,
  *            get_animation_examples, list_icons, search_icons,
@@ -57,7 +57,7 @@ import { prompts, getPromptTemplate } from './prompts/index.js'
 const server = new Server(
   {
     name: 'lando-ds',
-    version: '4.0.0',
+    version: '4.1.0',
   },
   {
     capabilities: {
@@ -207,13 +207,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: 'list_icons',
         description:
-          'List available icons. `source: "ds-brand"` returns DS-authoritative brand icons (from meta.icons.registry); `source: "lucide-curated"` returns MCP\'s curated Lucide subset; `source: "all"` unions both. The full ~1,500 Lucide library is always reachable via `search_icons`.',
+          'List available icons. `source: "ds-brand"` = DS-authoritative brand icons (from meta.icons.registry, ~70). `source: "lucide"` = the full Lucide catalog (~1,500); ~80 have hand-authored metadata, the rest are exposed by name + import example. `source: "all"` unions both.',
         inputSchema: {
           type: 'object',
           properties: {
             query: { type: 'string', description: 'Search query.' },
-            category: { type: 'string', description: 'Filter by icon category.' },
-            source: { type: 'string', enum: ['ds-brand', 'lucide-curated', 'all'], description: 'Icon source (default: all).' },
+            category: { type: 'string', description: 'Filter by icon category (only applies to annotated entries).' },
+            source: { type: 'string', enum: ['ds-brand', 'lucide', 'all'], description: 'Icon source (default: all).' },
             limit: { type: 'number', description: 'Maximum icons to return (default 50, max 200).', default: 50 },
           },
           required: [],
@@ -222,14 +222,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: 'search_icons',
         description:
-          'Semantic icon search by purpose. Ranks curated matches from the selected source, then spills over into the full Lucide library for additional names not in either curated set.',
+          'Semantic icon search by purpose. Searches across DS-brand + full Lucide catalog; metadata-annotated icons rank higher (richer signal), bare Lucide names still match via name similarity.',
         inputSchema: {
           type: 'object',
           properties: {
             query: { type: 'string', description: 'What you want to accomplish (e.g. "user profile", "indicate success").' },
-            category: { type: 'string', description: 'Optional: filter to this category.' },
-            source: { type: 'string', enum: ['ds-brand', 'lucide-curated', 'all'], description: 'Icon source (default: all).' },
-            limit: { type: 'number', description: 'Maximum curated matches (default 10, max 200).', default: 10 },
+            category: { type: 'string', description: 'Optional: filter to this category (only applies to annotated entries).' },
+            source: { type: 'string', enum: ['ds-brand', 'lucide', 'all'], description: 'Icon source (default: all).' },
+            limit: { type: 'number', description: 'Maximum matches (default 10, max 200).', default: 10 },
           },
           required: ['query'],
         },
@@ -443,7 +443,7 @@ async function main() {
   await server.connect(transport)
 
   console.error('Lando Labs Design System MCP Server running on stdio')
-  console.error(`Version: 4.0.0 (backed by @lando-labs/lando-ds-meta v${getDsVersion()})`)
+  console.error(`Version: 4.1.0 (backed by @lando-labs/lando-ds-meta v${getDsVersion()})`)
   console.error(`Components: ${getComponentNames().length} | Hooks: ${getHookNames().length}`)
   console.error('Tools: 15 (list_components, get_component, get_component_props, get_component_reference,')
   console.error('          compose_components, get_design_tokens, get_animation_examples, list_icons,')

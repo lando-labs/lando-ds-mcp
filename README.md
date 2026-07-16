@@ -27,7 +27,7 @@ Exposes **15 tools** to any MCP-connected AI client:
 | `get_design_tokens` | Design tokens (colors, spacing, typography, radius, shadows, motion) in CSS, hex, or both |
 | `get_animation_examples` | Curated animation patterns with CSS keyframes and reduced-motion handling |
 | `get_theme_presets` | Available theme presets (default `brand-neutral`; opt-in `lando`, `forest`, `midnight`, `rose`, `slate`, `sunset`) |
-| `list_icons` | Browse icons: `ds-brand` (70 named), `lucide-curated` (~80), or `all` |
+| `list_icons` | Browse icons: `ds-brand` (~70), `lucide` (full ~1,500-icon catalog; ~80 with rich metadata, the rest by name), or `all` |
 | `search_icons` | Semantic search across icon catalogs with confidence-ranked results |
 | `list_hooks` | Enumerate DS utility hooks (state, dom, browser, a11y, …), filter by category / RSC safety |
 | `get_hook` | Full detail for a single hook — signature, returns, RSC safety, subpath, description |
