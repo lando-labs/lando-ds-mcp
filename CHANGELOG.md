@@ -2,6 +2,18 @@
 
 All notable changes to the Lando Labs Design System MCP Server will be documented in this file.
 
+## [4.1.1] - 2026-07-22
+
+**Meta refresh to DS v0.58.0.** Bumps the backing `@lando-labs/lando-ds-meta` dependency from `^0.57.0` to `^0.58.0`, so the server now reflects the design system's v0.58.0 release (overlay-in-modal interactivity fixes for Select/Combobox/MultiSelect/Dropdown/Popover, dark-mode AA contrast fixes for Button `outline` and Switch, and the new `useClickOutside` `ignoreRefs` parameter). No tool contract changes.
+
+### Changed
+
+- **`@lando-labs/lando-ds-meta`**: `^0.57.0` → `^0.58.0`. `get_ds_metadata` now reports `v0.58.0`.
+
+### Not changed
+
+- 15 tools total. No new tools; no removed tools; no schema changes.
+
 ## [4.1.0] - 2026-07-16
 
 **Icon-source honesty.** The `'lucide-curated'` source label implied a narrowed subset, but the full ~1,500-icon Lucide catalog was always usable (via `search_icons` spillover and direct import). Renamed to `'lucide'` and exposed the whole catalog through `list_icons` so the tool contract matches what's actually available.
