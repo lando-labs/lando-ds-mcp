@@ -2,6 +2,24 @@
 
 All notable changes to the Lando Labs Design System MCP Server will be documented in this file.
 
+## [4.1.2] - 2026-07-22
+
+**Meta refresh to DS v0.59.0.** Bumps `@lando-labs/lando-ds-meta` from `^0.58.0` to `^0.59.0`. Single-minor DS delta = PATCH per the established convention. No tool contract changes.
+
+DS v0.59.0 delivers:
+- **CSS layer-order contract fix**: `@layer app` overrides now reliably beat DS component styles without needing the opt-in `layer-order.css` primer ([DS#13](https://github.com/lando-labs/lando-ds/issues/13)).
+- **`ThemeScope` re-derives tonal ramps + interaction states**: scoped `--color-primary` overrides now propagate to `-hover`/`-active`/`-lightest…-darkest` etc. via `color-mix()` on the scope element ([DS#11](https://github.com/lando-labs/lando-ds/issues/11)). Also fixes a `system`-mode SSR hydration mismatch for scopes without an explicit `mode` prop ([DS#501](https://github.com/lando-labs/lando-ds/issues/501)).
+- **Button `primary` WCAG AA contrast** fixed for midnight/sunset/forest/rose theme presets via a new `onPrimary` field on preset colors ([DS#10](https://github.com/lando-labs/lando-ds/issues/10)).
+- **SegmentedControl** sliding indicator now correctly sized/positioned on first paint ([DS#91](https://github.com/lando-labs/lando-ds/issues/91)).
+
+### Changed
+
+- **`@lando-labs/lando-ds-meta`**: `^0.58.0` → `^0.59.0`. `get_ds_metadata` now reports `v0.59.0`.
+
+### Not changed
+
+- 15 tools; no schema changes; component/hook counts unchanged (127 / 19).
+
 ## [4.1.1] - 2026-07-22
 
 **Meta refresh to DS v0.58.0.** Bumps the backing `@lando-labs/lando-ds-meta` dependency from `^0.57.0` to `^0.58.0`, so the server now reflects the design system's v0.58.0 release (overlay-in-modal interactivity fixes for Select/Combobox/MultiSelect/Dropdown/Popover, dark-mode AA contrast fixes for Button `outline` and Switch, and the new `useClickOutside` `ignoreRefs` parameter). No tool contract changes.

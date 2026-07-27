@@ -8,7 +8,7 @@
  * token, icon, and capability metadata from the DS-emitted meta artifacts
  * (see src/utils/meta-loader.ts).
  *
- * Version: 4.1.1
+ * Version: 4.1.2
  * Tools: 15 (list_components, get_component, get_component_props,
  *            get_component_reference, compose_components, get_design_tokens,
  *            get_animation_examples, list_icons, search_icons,
@@ -57,7 +57,7 @@ import { prompts, getPromptTemplate } from './prompts/index.js'
 const server = new Server(
   {
     name: 'lando-ds',
-    version: '4.1.1',
+    version: '4.1.2',
   },
   {
     capabilities: {
@@ -443,7 +443,7 @@ async function main() {
   await server.connect(transport)
 
   console.error('Lando Labs Design System MCP Server running on stdio')
-  console.error(`Version: 4.1.1 (backed by @lando-labs/lando-ds-meta v${getDsVersion()})`)
+  console.error(`Version: 4.1.2 (backed by @lando-labs/lando-ds-meta v${getDsVersion()})`)
   console.error(`Components: ${getComponentNames().length} | Hooks: ${getHookNames().length}`)
   console.error('Tools: 15 (list_components, get_component, get_component_props, get_component_reference,')
   console.error('          compose_components, get_design_tokens, get_animation_examples, list_icons,')
