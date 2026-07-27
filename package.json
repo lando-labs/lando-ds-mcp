@@ -1,6 +1,6 @@
 {
   "name": "@lando-labs/lando-ds-mcp",
-  "version": "4.1.1",
+  "version": "4.1.2",
   "description": "MCP server for the Lando Labs Design System — thin protocol adapter over @lando-labs/lando-ds-meta. Exposes 127 components, DS utility hooks, OKLCH-aware design tokens, DS-brand + Lucide-curated icons, capability introspection, and JSX-safe code generation to AI agents. 15 tools; auto-current with every DS release via the meta schema-version compat boundary.",
   "type": "module",
   "main": "./build/index.js",
@@ -45,7 +45,7 @@
   "author": "Lando Labs",
   "license": "Apache-2.0",
   "dependencies": {
-    "@lando-labs/lando-ds-meta": "^0.58.0",
+    "@lando-labs/lando-ds-meta": "^0.59.0",
     "@modelcontextprotocol/sdk": "^1.25.4",
     "zod": "^3.23.8"
   },
