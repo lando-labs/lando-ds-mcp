@@ -1,0 +1,26 @@
+version: 2
+
+# Focused config: only ping us on new @lando-labs/lando-ds-meta versions —
+# that's the dep we care about staying current on (DS content refreshes).
+# Other deps get security-update PRs automatically via Dependabot's native
+# security alerts, which don't need `allow` listing.
+#
+# Manual finishing work on each PR (before merge):
+#   - Bump MCP's own version in package.json + src/index.ts (3 places)
+#   - Prepend a CHANGELOG entry
+#   - `npm run typecheck && npm run build && npm test`
+# Then tag + push → publish workflow ships it.
+
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    allow:
+      - dependency-name: "@lando-labs/lando-ds-meta"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "ds-meta-bump"
+    open-pull-requests-limit: 3
