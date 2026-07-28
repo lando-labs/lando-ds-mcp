@@ -1,0 +1,259 @@
+name: Auto-bump on DS meta publish
+
+# ---------------------------------------------------------------------------
+# Fires when the DS side publishes a new stable @lando-labs/lando-ds-meta.
+# See docs/DS-META-DISPATCH-CONTRACT.md for the coordination contract with
+# lando-labs/lando-ds.
+#
+# What this does:
+#   - Reads the target meta version from the dispatch payload
+#     (or workflow_dispatch input for manual triggering)
+#   - Bumps package.json + package-lock.json to the new meta version
+#   - Bumps MCP's own version as MINOR (majority of meta deltas are minor;
+#     maintainer can downgrade to PATCH in the PR if warranted)
+#   - Syncs src/index.ts version strings (JSDoc, Server registration, banner)
+#   - Fetches the matching section of DS's CHANGELOG.md and embeds it
+#   - Opens a PR — one per meta version (deterministic branch name so
+#     duplicate dispatches update the PR instead of racing)
+#
+# Never auto-merges. A maintainer reviews + merges; the publish workflow
+# (`.github/workflows/publish.yml`) handles the actual npm release on tag push.
+# ---------------------------------------------------------------------------
+
+on:
+  repository_dispatch:
+    types: [ds-meta-published]
+  workflow_dispatch:
+    inputs:
+      meta_version:
+        description: 'Meta version to bump to (e.g. 0.60.0 — no `v` prefix)'
+        required: true
+        type: string
+
+# Serialize per-version so a rapid double-dispatch for the same version doesn't
+# race with itself. Different versions run in parallel (different branches).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.client_payload.meta_version || inputs.meta_version }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Open PR for meta bump
+    runs-on: ubuntu-latest
+
+    # Fork-safety guard. Do not remove.
+    if: github.repository == 'lando-labs/lando-ds-mcp'
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Resolve target meta version
+        id: target
+        run: |
+          META_VERSION="${{ github.event.client_payload.meta_version || inputs.meta_version }}"
+          if [ -z "$META_VERSION" ]; then
+            echo "::error::No meta_version provided (neither client_payload nor workflow_dispatch input)"
+            exit 1
+          fi
+          # Reject anything with a `-` suffix — prereleases shouldn't reach here.
+          if [[ "$META_VERSION" == *-* ]]; then
+            echo "::error::Refusing to bump to prerelease version '$META_VERSION' — this workflow is stable-only"
+            exit 1
+          fi
+          # Reject leading `v`.
+          if [[ "$META_VERSION" == v* ]]; then
+            echo "::error::Meta version should not have a 'v' prefix, got '$META_VERSION'"
+            exit 1
+          fi
+          echo "meta_version=$META_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Compare against current dep
+        id: compare
+        run: |
+          CURRENT=$(node -p "require('./package.json').dependencies['@lando-labs/lando-ds-meta'].replace(/^\^/, '')")
+          TARGET="${{ steps.target.outputs.meta_version }}"
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          if [ "$CURRENT" = "$TARGET" ]; then
+            echo "Already on meta v$TARGET — nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Will bump: $CURRENT → $TARGET"
+          fi
+
+      - name: Setup Node.js
+        if: steps.compare.outputs.changed == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'npm'
+
+      - name: Compute next MCP version (MINOR bump)
+        if: steps.compare.outputs.changed == 'true'
+        id: mcp
+        run: |
+          CURRENT_MCP=$(node -p "require('./package.json').version")
+          # Parse and MINOR-bump: 4.1.2 → 4.2.0
+          NEXT_MCP=$(node -e "
+            const [major, minor] = '$CURRENT_MCP'.split('.').map(Number);
+            console.log(\`\${major}.\${minor + 1}.0\`);
+          ")
+          echo "current_mcp=$CURRENT_MCP" >> "$GITHUB_OUTPUT"
+          echo "next_mcp=$NEXT_MCP" >> "$GITHUB_OUTPUT"
+          echo "MCP: $CURRENT_MCP → $NEXT_MCP"
+
+      - name: Bump package.json (dep range + MCP version)
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          TARGET_META: ${{ steps.target.outputs.meta_version }}
+          NEXT_MCP: ${{ steps.mcp.outputs.next_mcp }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.dependencies['@lando-labs/lando-ds-meta'] = '^' + process.env.TARGET_META;
+            pkg.version = process.env.NEXT_MCP;
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+
+      - name: Update lockfile
+        if: steps.compare.outputs.changed == 'true'
+        run: npm install
+
+      - name: Sync src/index.ts version strings
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          CURRENT_MCP: ${{ steps.mcp.outputs.current_mcp }}
+          NEXT_MCP: ${{ steps.mcp.outputs.next_mcp }}
+        run: |
+          # Replace ALL occurrences of the old version in src/index.ts.
+          # There are three: JSDoc comment, Server({ version }) call,
+          # and the startup-banner console.error line.
+          node -e "
+            const fs = require('fs');
+            const path = 'src/index.ts';
+            const before = fs.readFileSync(path, 'utf8');
+            const after = before.split(process.env.CURRENT_MCP).join(process.env.NEXT_MCP);
+            const diff = (before.match(new RegExp(process.env.CURRENT_MCP.replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\\$&'), 'g')) || []).length;
+            if (diff === 0) {
+              console.error('No occurrences of ' + process.env.CURRENT_MCP + ' found in src/index.ts');
+              process.exit(1);
+            }
+            fs.writeFileSync(path, after);
+            console.log('Replaced ' + diff + ' occurrence(s) in ' + path);
+          "
+
+      - name: Fetch DS CHANGELOG section
+        if: steps.compare.outputs.changed == 'true'
+        id: ds_notes
+        env:
+          TARGET_META: ${{ steps.target.outputs.meta_version }}
+        run: |
+          # Pull DS's CHANGELOG.md from the public repo and extract the
+          # section for our target version. DS + meta version-sync, so the
+          # meta version == the DS release version.
+          curl -sfL "https://raw.githubusercontent.com/lando-labs/lando-ds/main/CHANGELOG.md" -o /tmp/ds-changelog.md
+          # Extract lines between "## ${TARGET_META}" and the next "## " (or EOF).
+          SECTION=$(awk -v ver="$TARGET_META" '
+            $0 == "## " ver { flag=1; next }
+            flag && /^## / { exit }
+            flag { print }
+          ' /tmp/ds-changelog.md)
+          if [ -z "$SECTION" ]; then
+            SECTION="_See [DS v${TARGET_META}](https://github.com/lando-labs/lando-ds/releases/tag/%40lando-labs%2Flando-ds%40${TARGET_META}) for release notes._"
+          fi
+          # Stash to a file (multi-line output through GITHUB_OUTPUT is fragile).
+          echo "$SECTION" > /tmp/ds-notes.md
+          echo "notes_file=/tmp/ds-notes.md" >> "$GITHUB_OUTPUT"
+
+      - name: Prepend CHANGELOG entry
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          CURRENT_META: ${{ steps.compare.outputs.current }}
+          TARGET_META: ${{ steps.target.outputs.meta_version }}
+          NEXT_MCP: ${{ steps.mcp.outputs.next_mcp }}
+          NOTES_FILE: ${{ steps.ds_notes.outputs.notes_file }}
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          ENTRY_FILE=$(mktemp)
+          cat > "$ENTRY_FILE" <<EOF
+          ## [${NEXT_MCP}] - ${DATE}
+
+          **Meta refresh to DS v${TARGET_META}.** Auto-generated by the DS-publish dispatch (see \`docs/DS-META-DISPATCH-CONTRACT.md\`). Default MINOR bump — a maintainer will downgrade to PATCH before merge if the delta is content-only.
+
+          ### DS v${TARGET_META} release notes (from upstream)
+
+          $(cat "$NOTES_FILE")
+
+          ### Changed
+
+          - **\`@lando-labs/lando-ds-meta\`**: \`^${CURRENT_META}\` → \`^${TARGET_META}\`. \`get_ds_metadata\` now reports \`v${TARGET_META}\`.
+
+          EOF
+          # Splice the entry after the top three intro lines of CHANGELOG.md.
+          node -e "
+            const fs = require('fs');
+            const entry = fs.readFileSync('$ENTRY_FILE', 'utf8');
+            const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
+            const marker = 'All notable changes to the Lando Labs Design System MCP Server will be documented in this file.\n\n';
+            const idx = changelog.indexOf(marker);
+            if (idx === -1) {
+              console.error('CHANGELOG.md intro marker not found — bailing');
+              process.exit(1);
+            }
+            const spliceAt = idx + marker.length;
+            const next = changelog.slice(0, spliceAt) + entry + '\n' + changelog.slice(spliceAt);
+            fs.writeFileSync('CHANGELOG.md', next);
+          "
+
+      - name: Verify build + tests before opening PR
+        if: steps.compare.outputs.changed == 'true'
+        run: |
+          npm run typecheck
+          npm run build
+          npm test
+
+      - name: Open (or update) PR
+        if: steps.compare.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          # Use a PAT so the org-level "Actions can't create PRs" policy
+          # doesn't block us. See docs/DS-META-DISPATCH-CONTRACT.md for
+          # PAT-setup instructions; the same PAT the DS uses for dispatch
+          # can be reused here (contents:write + pull-requests:write on
+          # lando-ds-mcp).
+          token: ${{ secrets.MCP_AUTOBUMP_TOKEN }}
+          branch: chore/auto-bump-meta-${{ steps.target.outputs.meta_version }}
+          delete-branch: true
+          title: '[release] auto: bump @lando-labs/lando-ds-meta ^${{ steps.compare.outputs.current }} → ^${{ steps.target.outputs.meta_version }}'
+          commit-message: |
+            [release] auto-bump: @lando-labs/lando-ds-meta ^${{ steps.compare.outputs.current }} → ^${{ steps.target.outputs.meta_version }}
+
+            MCP ${{ steps.mcp.outputs.current_mcp }} → ${{ steps.mcp.outputs.next_mcp }} (MINOR — default for meta bumps;
+            reviewer can downgrade to PATCH before merge if the delta is content-only).
+
+            Triggered by dispatch from lando-labs/lando-ds (release.yml, per
+            docs/DS-META-DISPATCH-CONTRACT.md).
+          body: |
+            Auto-generated by `.github/workflows/auto-bump-on-ds-meta.yml`, triggered by a dispatch from `lando-labs/lando-ds` when it published `@lando-labs/lando-ds-meta@${{ steps.target.outputs.meta_version }}`.
+
+            ## What changed
+
+            - `@lando-labs/lando-ds-meta`: `^${{ steps.compare.outputs.current }}` → `^${{ steps.target.outputs.meta_version }}`
+            - MCP: `${{ steps.mcp.outputs.current_mcp }}` → `${{ steps.mcp.outputs.next_mcp }}` (**default MINOR**)
+            - Version strings synced in `src/index.ts` (JSDoc, Server registration, startup banner)
+            - CHANGELOG entry prepended with the DS's own release notes for v${{ steps.target.outputs.meta_version }}
+
+            ## Reviewer checklist
+
+            - [ ] **Verify MINOR vs PATCH.** If the DS delta is truly content-only (no new fields on meta, no consumer-visible behavior change beyond the DS's own components), downgrade this PR to PATCH before merge.
+            - [ ] **Skim DS release notes** embedded in the CHANGELOG for anything the MCP surface should reflect (rare — MCP is a thin adapter).
+            - [ ] **CI green** (typecheck / build / test all pass in the workflow before this PR opens; re-verify on merge).
+
+            After merge: `git tag -a v${{ steps.mcp.outputs.next_mcp }} -m "..."` + `git push origin v${{ steps.mcp.outputs.next_mcp }}` → the tag-triggered publish workflow does the rest.
